@@ -47,6 +47,29 @@
       background-position: 0 0, 15px 15px;
       opacity: 0.95;
     }
+
+    /* MEDIA PRINT STYLE UNTUK CETAK LAPORAN RESMI KAMPUS */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #printableReportArea, #printableReportArea * {
+        visibility: visible !important;
+      }
+      #printableReportArea {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 20px !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-surface-bg text-gray-800 font-sans antialiased min-h-screen flex flex-col justify-between">
@@ -157,9 +180,9 @@
           <div>
             <h2 class="text-xl font-extrabold text-uin-green flex items-center gap-2">
               <span class="material-symbols-outlined text-uin-gold-dark">space_dashboard</span>
-              Dashboard Admin Input Sarpras Kampus
+              Dashboard Admin Input Sarpras & Laporan Kampus
             </h2>
-            <p class="text-xs text-gray-600">Pilih salah satu metode pengisian data ke Google Sheets & Drive UIN Ar-Raniry.</p>
+            <p class="text-xs text-gray-600">Kelola pengisian data ke Google Sheets & Drive, serta cetak laporan rekap pemeliharaan.</p>
           </div>
           <button onclick="logoutAdmin()" class="text-xs text-red-600 hover:text-red-800 flex items-center gap-1 font-bold bg-red-50 px-3 py-1.5 rounded-lg border border-red-200 cursor-pointer">
             <span class="material-symbols-outlined text-[16px]">logout</span> Logout Admin
@@ -182,9 +205,13 @@
             <span class="material-symbols-outlined text-[16px] text-uin-gold-dark">cloud_upload</span>
             4. Upload Lampiran Drive Bulanan
           </button>
+          <button onclick="switchInputTab('cetak')" id="tab-btn-cetak" class="input-tab-btn px-4 py-2 rounded-lg font-bold text-xs bg-uin-gold text-uin-green-dark hover:bg-uin-yellow flex items-center gap-1 shadow-sm">
+            <span class="material-symbols-outlined text-[16px]">print</span>
+            5. Cetak Rekap Semua Perbaikan 🖨️
+          </button>
           <button onclick="switchInputTab('settings')" id="tab-btn-settings" class="input-tab-btn px-4 py-2 rounded-lg font-bold text-xs bg-uin-gold/20 text-uin-green-dark border border-uin-gold hover:bg-uin-gold/30 flex items-center gap-1">
             <span class="material-symbols-outlined text-[16px] text-uin-gold-dark">tune</span>
-            5. Edit Header, Footer & Hero
+            6. Edit Header, Footer & Hero
           </button>
         </div>
 
@@ -389,7 +416,153 @@
           </div>
         </form>
 
-        <!-- METODE 5: EDIT SETTINGS & WEB APP API URL -->
+        <!-- METODE 5: CETAK & EXPORT REKAP LAPORAN SEMUA JENIS PERBAIKAN -->
+        <div id="formCetakInput" class="input-panel-section hidden space-y-4">
+          <div class="bg-uin-green/5 p-4 rounded-xl border border-uin-green/20 space-y-4">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-uin-green-dark flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[20px] text-uin-gold-dark">print</span>
+                  Pencetakan & Export Rekapitulasi Semua Perbaikan Kampus
+                </h3>
+                <p class="text-xs text-gray-600">Filter data perbaikan dari seluruh 5 kategori infrastruktur untuk dicetak resmi atau di-export ke Excel.</p>
+              </div>
+            </div>
+
+            <!-- Panel Filter Cetak -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-white p-3 rounded-lg border border-gray-200 text-xs">
+              <div>
+                <label class="block font-bold text-gray-700 mb-1">Filter Kategori Perbaikan</label>
+                <select id="filterCetakCategory" class="w-full border border-gray-300 rounded-lg p-2 text-xs bg-white">
+                  <option value="all">-- SEMUA KATEGORI (GABUNGAN) --</option>
+                  <option value="air_bersih">💧 Jaringan Air Bersih</option>
+                  <option value="air_kotor">🚽 Air Kotor & Sanitasi</option>
+                  <option value="listrik">⚡ Jaringan Listrik</option>
+                  <option value="kendaraan">🚗 Perbaikan Kendaraan</option>
+                  <option value="fasilitas">🏢 Fasilitas & Gedung Kampus</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-gray-700 mb-1">Tanggal Mulai (Opsional)</label>
+                <input type="date" id="filterCetakStartDate" class="w-full border border-gray-300 rounded-lg p-2 text-xs focus:ring-2 focus:ring-uin-green"/>
+              </div>
+              <div>
+                <label class="block font-bold text-gray-700 mb-1">Tanggal Sampai (Opsional)</label>
+                <input type="date" id="filterCetakEndDate" class="w-full border border-gray-300 rounded-lg p-2 text-xs focus:ring-2 focus:ring-uin-green"/>
+              </div>
+            </div>
+
+            <!-- Tombol Aksi Cetak & Export -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <button onclick="generateReportData()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-4 py-2 rounded-lg text-xs flex items-center gap-1 border border-gray-300 cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">refresh</span> Refresh Pratinjau Rekap
+              </button>
+
+              <div class="flex flex-wrap gap-2">
+                <button onclick="exportAllToExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 rounded-lg text-xs flex items-center gap-1.5 shadow cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]">table_chart</span>
+                  Export Rekap Gabungan (.xlsx)
+                </button>
+                <button onclick="triggerPrintReport()" class="bg-uin-green hover:bg-uin-green-dark text-white font-bold px-5 py-2 rounded-lg text-xs flex items-center gap-1.5 shadow-md border border-uin-gold/40 cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]">print</span>
+                  Cetak Laporan Resmi (PDF / Paper)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pratinjau Tampilan Cetak -->
+          <div class="border border-gray-300 rounded-xl bg-white p-4 shadow-inner max-h-[500px] overflow-y-auto">
+            <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Pratinjau Dokumen Laporan Resmi:</h4>
+            
+            <!-- PRINTABLE AREA WRAPPER -->
+            <div id="printableReportArea" class="bg-white p-6 font-sans text-gray-900 leading-relaxed border border-gray-200">
+              
+              <!-- KOP SURAT KAMPUS UIN AR-RANIRY -->
+              <div class="border-b-4 border-double border-gray-900 pb-3 mb-6 text-center flex items-center justify-center gap-4">
+                <div class="w-16 h-16 rounded-full bg-uin-green text-uin-gold flex items-center justify-center font-bold border-2 border-uin-gold">
+                  <span class="material-symbols-outlined text-4xl">account_balance</span>
+                </div>
+                <div class="text-center">
+                  <h4 class="text-xs font-bold uppercase tracking-widest text-gray-700">KEMENTERIAN AGAMA REPUBLIK INDONESIA</h4>
+                  <h2 class="text-lg font-extrabold uppercase text-uin-green tracking-wide">UNIVERSITAS ISLAM NEGERI AR-RANIRY BANDA ACEH</h2>
+                  <h3 class="text-xs font-bold uppercase text-uin-gold-dark">BIRO ADM UMUM, PERENCANAAN DAN KEUANGAN - SUBBAG SARPRAS</h3>
+                  <p class="text-[10px] text-gray-600">Jl. Lingkar Kampus Kopelma Darussalam Banda Aceh • Telp: (0651) 7557444 • Website: www.ar-raniry.ac.id</p>
+                </div>
+              </div>
+
+              <!-- JUDUL LAPORAN -->
+              <div class="text-center mb-6">
+                <h3 class="text-base font-extrabold uppercase text-gray-900 underline decoration-2 underline-offset-4">LAPORAN REKAPITULASI PEMELIHARAAN INFRASTRUKTUR & SARPRAS KAMPUS</h3>
+                <p class="text-xs font-medium text-gray-600 mt-1" id="reportSubtitleInfo">Periode Laporan: Seluruh Data Perbaikan Terdaftar</p>
+              </div>
+
+              <!-- RINGKASAN STATISTIK KATEGORI -->
+              <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6 text-center text-xs">
+                <div class="p-2.5 rounded-lg border border-gray-300 bg-gray-50">
+                  <span class="block text-gray-500 font-semibold text-[10px]">💧 AIR BERSIH</span>
+                  <span id="stat-air_bersih" class="text-sm font-extrabold text-uin-green">0</span>
+                </div>
+                <div class="p-2.5 rounded-lg border border-gray-300 bg-gray-50">
+                  <span class="block text-gray-500 font-semibold text-[10px]">🚽 AIR KOTOR</span>
+                  <span id="stat-air_kotor" class="text-sm font-extrabold text-uin-green">0</span>
+                </div>
+                <div class="p-2.5 rounded-lg border border-gray-300 bg-gray-50">
+                  <span class="block text-gray-500 font-semibold text-[10px]">⚡ LISTRIK</span>
+                  <span id="stat-listrik" class="text-sm font-extrabold text-uin-green">0</span>
+                </div>
+                <div class="p-2.5 rounded-lg border border-gray-300 bg-gray-50">
+                  <span class="block text-gray-500 font-semibold text-[10px]">🚗 KENDARAAN</span>
+                  <span id="stat-kendaraan" class="text-sm font-extrabold text-uin-green">0</span>
+                </div>
+                <div class="p-2.5 rounded-lg border border-gray-300 bg-gray-50">
+                  <span class="block text-gray-500 font-semibold text-[10px]">🏢 FASILITAS</span>
+                  <span id="stat-fasilitas" class="text-sm font-extrabold text-uin-green">0</span>
+                </div>
+              </div>
+
+              <!-- TABEL RINCIAN PERBAIKAN REKAP -->
+              <div class="overflow-x-auto mb-8">
+                <table class="w-full text-left text-xs border-collapse border border-gray-400">
+                  <thead>
+                    <tr class="bg-gray-200 text-gray-900 uppercase font-bold text-[11px] border-b border-gray-400">
+                      <th class="p-2 border border-gray-400 w-8 text-center">No</th>
+                      <th class="p-2 border border-gray-400 w-24">Tanggal</th>
+                      <th class="p-2 border border-gray-400 w-32">Kategori</th>
+                      <th class="p-2 border border-gray-400">Uraian Perbaikan</th>
+                      <th class="p-2 border border-gray-400 w-24">Volume</th>
+                      <th class="p-2 border border-gray-400 w-44">Lokasi Kampus</th>
+                    </tr>
+                  </thead>
+                  <tbody id="reportTableBody" class="divide-y divide-gray-300">
+                    <!-- Dynamic Rows Loaded Here -->
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- TANDA TANGAN PENGESAHAN LAPORAN -->
+              <div class="grid grid-cols-2 gap-8 text-xs pt-4 text-center">
+                <div>
+                  <p class="font-semibold text-gray-700">Mengetahui,</p>
+                  <p class="font-bold text-gray-900 mt-1">Kepala Subbag Sarana & Prasarana</p>
+                  <div class="h-16"></div>
+                  <p class="font-bold underline text-gray-900">Dr. H. Ahmad Zaki, M.Ag.</p>
+                  <p class="text-[10px] text-gray-600">NIP. 19780512 200501 1 004</p>
+                </div>
+                <div>
+                  <p class="font-semibold text-gray-700" id="reportPrintCityDate">Banda Aceh, 27 Agustus 2026</p>
+                  <p class="font-bold text-gray-900 mt-1">Koordinator Pengawas Teknisi Sarpras</p>
+                  <div class="h-16"></div>
+                  <p class="font-bold underline text-gray-900">Ir. M. Ridwan, M.T.</p>
+                  <p class="text-[10px] text-gray-600">NIP. 19820315 200804 1 002</p>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- METODE 6: EDIT SETTINGS & WEB APP API URL -->
         <form id="formSettingsInput" onsubmit="handleSettingsSubmit(event)" class="input-panel-section hidden space-y-5">
           <div class="bg-uin-green/5 p-4 rounded-xl border border-uin-green/20 space-y-4">
             <h3 class="text-xs font-bold text-uin-green-dark flex items-center gap-1.5 uppercase tracking-wide">
@@ -637,6 +810,7 @@
   let currentCategory = 'air_bersih';
   let isAdminLoggedIn = false;
   let parsedExcelData = [];
+  let allCategoriesReportData = [];
 
   // Configuration for External REST API Deployment (e.g., Vercel)
   let GAS_WEB_APP_URL = localStorage.getItem("gas_app_url") || "";
@@ -652,6 +826,14 @@
     footerTitle: "UIN Ar-Raniry Banda Aceh",
     footerAddress: "Jl. Lingkar Kampus, Kopelma Darussalam, Banda Aceh, Provinsi Aceh.\nLayanan Terpadu Sarpras & Pemeliharaan Infrastruktur Kampus Syariat Islam.",
     footerCopyright: "© 2026 UIN Ar-Raniry Banda Aceh. All rights reserved. Powered by Google Apps Script & Drive."
+  };
+
+  const categoryNameMap = {
+    'air_bersih': '💧 Air Bersih',
+    'air_kotor': 'Sanitasi & Air Kotor',
+    'listrik': '⚡ Jaringan Listrik',
+    'kendaraan': '🚗 Kendaraan Dinas',
+    'fasilitas': '🏢 Gedung & Fasilitas'
   };
 
   // Safe file reader helper for base64
@@ -674,7 +856,6 @@
 
   // Robust Unified API Call Runner (supports native Apps Script container & external REST API)
   async function callBackend(action, payload = {}, appsScriptFnName = "") {
-    // 1. Check if running inside Google Apps Script iframe
     if (typeof google !== 'undefined' && google.script && google.script.run) {
       return new Promise((resolve) => {
         let runner = google.script.run
@@ -696,7 +877,6 @@
       });
     }
 
-    // 2. External HTTP Fetch REST API (e.g. Vercel deployment)
     if (GAS_WEB_APP_URL && GAS_WEB_APP_URL.trim() !== "") {
       try {
         const response = await fetch(GAS_WEB_APP_URL, {
@@ -717,7 +897,6 @@
       }
     }
 
-    // 3. Demo fallback mode
     return { success: true, isDemo: true };
   }
 
@@ -766,7 +945,6 @@
   function switchCategory(cat) {
     currentCategory = cat;
     
-    // Update active navbar styles
     document.querySelectorAll('.nav-menu-btn, .mobile-nav-btn').forEach(btn => {
       btn.classList.remove('bg-uin-green', 'text-white', 'shadow-sm');
       btn.classList.add('text-gray-600', 'bg-white');
@@ -784,7 +962,6 @@
       activeMobileNav.classList.add('bg-uin-green', 'text-white');
     }
 
-    // Update Hero Title & Desc
     const infoMap = {
       'air_bersih': { title: 'Sistem Jaringan Air Bersih Kampus', label: 'KATEGORI: JARINGAN AIR BERSIH KAMPUS', desc: 'Pemantauan suplai air tawar, instalasi filtrasi Masjid Ar-Raniry, serta perbaikan pompa utama gedung perkuliahan.' },
       'air_kotor': { title: 'Jaringan Air Kotor & Sanitasi Kampus', label: 'KATEGORI: AIR KOTOR & SANITASI KAMPUS', desc: 'Pengurasan drainase induk kampus, instalasi IPAL komunal, dan perawatan sarana sanitasi mahasiswi/mahasiswa.' },
@@ -798,7 +975,6 @@
     document.getElementById('heroDesc').innerText = info.desc;
     document.getElementById('currentCategoryLabel').innerText = info.label;
 
-    // Load table data
     loadDataFromSheets();
   }
 
@@ -821,6 +997,7 @@
       'multiple': 'formMultipleInput',
       'excel': 'formExcelInput',
       'bulanan': 'formBulananInput',
+      'cetak': 'formCetakInput',
       'settings': 'formSettingsInput'
     };
 
@@ -829,7 +1006,9 @@
       document.getElementById(targetSecId).classList.remove('hidden');
     }
 
-    if (tabName === 'settings') {
+    if (tabName === 'cetak') {
+      generateReportData();
+    } else if (tabName === 'settings') {
       loadSettingsToAdminForm();
     }
   }
@@ -1237,6 +1416,135 @@
     });
   }
 
+  // LOGIKA GENERASI LAPORAN REKAP CETAK UNTUK SEMUA KATEGORI
+  async function generateReportData() {
+    const selectedCategory = document.getElementById('filterCetakCategory').value;
+    const startDate = document.getElementById('filterCetakStartDate').value;
+    const endDate = document.getElementById('filterCetakEndDate').value;
+
+    const res = await callBackend('getData', { category: 'all' }, 'getAllCategoriesData');
+
+    let rawList = [];
+    const categoryStats = { air_bersih: 0, air_kotor: 0, listrik: 0, kendaraan: 0, fasilitas: 0 };
+
+    if (res && res.success && res.allData) {
+      Object.keys(res.allData).forEach(cat => {
+        const catItems = res.allData[cat].riwayat || [];
+        categoryStats[cat] = catItems.length;
+        catItems.forEach(item => {
+          rawList.push({ ...item, categoryKey: cat });
+        });
+      });
+    } else {
+      // Fallback Data
+      Object.keys(fallbackData).forEach(cat => {
+        const catItems = fallbackData[cat].riwayat || [];
+        categoryStats[cat] = catItems.length;
+        catItems.forEach(item => {
+          rawList.push({ ...item, categoryKey: cat });
+        });
+      });
+    }
+
+    // Filter Kategori
+    if (selectedCategory !== 'all') {
+      rawList = rawList.filter(item => item.categoryKey === selectedCategory);
+    }
+
+    // Filter Tanggal (Jika diisi)
+    if (startDate) {
+      rawList = rawList.filter(item => item.tanggal >= startDate);
+    }
+    if (endDate) {
+      rawList = rawList.filter(item => item.tanggal <= endDate);
+    }
+
+    // Urutkan berdasarkan Tanggal Terbaru
+    rawList.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+    allCategoriesReportData = rawList;
+
+    // Update Statistik UI
+    document.getElementById('stat-air_bersih').innerText = categoryStats.air_bersih || 0;
+    document.getElementById('stat-air_kotor').innerText = categoryStats.air_kotor || 0;
+    document.getElementById('stat-listrik').innerText = categoryStats.listrik || 0;
+    document.getElementById('stat-kendaraan').innerText = categoryStats.kendaraan || 0;
+    document.getElementById('stat-fasilitas').innerText = categoryStats.fasilitas || 0;
+
+    // Subtitle Info Laporan
+    let infoText = "Seluruh Data Perbaikan Terdaftar";
+    if (selectedCategory !== 'all') {
+      infoText = `Kategori: ${categoryNameMap[selectedCategory] || selectedCategory}`;
+    }
+    if (startDate || endDate) {
+      infoText += ` (${startDate || 'Awal'} s.d ${endDate || 'Sekarang'})`;
+    }
+    document.getElementById('reportSubtitleInfo').innerText = `Periode Laporan: ${infoText}`;
+
+    // Render Tabel Pratinjau Dokumen Cetak
+    const tbody = document.getElementById('reportTableBody');
+    tbody.innerHTML = '';
+
+    if (allCategoriesReportData.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-500 italic">Tidak ada data perbaikan yang memenuhi kriteria filter.</td></tr>`;
+      return;
+    }
+
+    allCategoriesReportData.forEach((item, index) => {
+      const tr = document.createElement('tr');
+      tr.className = 'border-b border-gray-300 hover:bg-gray-50';
+      tr.innerHTML = `
+        <td class="p-2 border border-gray-400 text-center font-bold">${index + 1}</td>
+        <td class="p-2 border border-gray-400 font-semibold">${item.tanggal || '-'}</td>
+        <td class="p-2 border border-gray-400 font-bold text-uin-green-dark">${categoryNameMap[item.categoryKey] || item.categoryKey}</td>
+        <td class="p-2 border border-gray-400 font-medium">${item.uraian || '-'}</td>
+        <td class="p-2 border border-gray-400 font-bold text-gray-800">${item.volume || '-'}</td>
+        <td class="p-2 border border-gray-400">${item.lokasi || '-'}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    // Tanggal Cetak Hari Ini
+    const today = new Date();
+    const options = { year: 'numeric', month: 'long', day: 'numeric' };
+    document.getElementById('reportPrintCityDate').innerText = `Banda Aceh, ${today.toLocaleDateString('id-ID', options)}`;
+  }
+
+  function triggerPrintReport() {
+    window.print();
+  }
+
+  function exportAllToExcel() {
+    if (typeof XLSX === 'undefined') {
+      alert('Library XLSX belum siap.');
+      return;
+    }
+
+    if (allCategoriesReportData.length === 0) {
+      alert('Tidak ada data rekap untuk di-export!');
+      return;
+    }
+
+    const excelRows = [
+      ['NO', 'TANGGAL', 'KATEGORI INFRASTRUKTUR', 'URAIAN PERBAIKAN', 'VOLUME / JUMLAH', 'LOKASI KAMPUS']
+    ];
+
+    allCategoriesReportData.forEach((item, idx) => {
+      excelRows.push([
+        idx + 1,
+        item.tanggal || '',
+        categoryNameMap[item.categoryKey] || item.categoryKey,
+        item.uraian || '',
+        item.volume || '',
+        item.lokasi || ''
+      ]);
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(excelRows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Semua_Perbaikan');
+    XLSX.writeFile(wb, `Rekap_InfraFix_UIN_ArRaniry_${new Date().toISOString().slice(0,10)}.xlsx`);
+  }
+
   // Initial page startup
   window.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById("settingGasUrl")) {
@@ -1248,7 +1556,6 @@
     fetchSiteSettings();
   });
 
-  // Membaca pengaturan lokal ter-cache secara instan saat refresh
   function loadLocalSettings() {
     try {
       const saved = localStorage.getItem("infrafix_site_settings");
@@ -1262,10 +1569,8 @@
   }
 
   async function fetchSiteSettings() {
-    // 1. Tampilkan pengaturan ter-cache di browser secara instan tanpa jeda
     loadLocalSettings();
 
-    // 2. Ambil data versi terbaru dari Server Google Apps Script
     const res = await callBackend('getSettings', {}, 'getSiteSettings');
     if (res && res.success && res.settings) {
       localStorage.setItem("infrafix_site_settings", JSON.stringify(res.settings));
@@ -1277,7 +1582,6 @@
     if (!st) return;
     siteSettings = Object.assign({}, siteSettings, st);
 
-    // 1. Hero background & Overlay
     const heroBg = document.getElementById("heroHeaderBg");
     const heroOverlay = document.getElementById("heroOverlay");
 
@@ -1294,13 +1598,11 @@
 
     if (siteSettings.heroBadge) document.getElementById("heroBadgeText").innerText = siteSettings.heroBadge;
 
-    // 2. Top bar & Header
     if (siteSettings.topBarArabic) document.getElementById("topBarArabic").innerText = siteSettings.topBarArabic;
     if (siteSettings.topBarPhone) document.getElementById("topBarPhone").innerText = siteSettings.topBarPhone;
     if (siteSettings.headerTitle) document.getElementById("headerBrandTitle").innerHTML = siteSettings.headerTitle;
     if (siteSettings.headerSubTitle) document.getElementById("headerSubBrand").innerText = siteSettings.headerSubTitle;
 
-    // 3. Footer
     if (siteSettings.footerTitle) document.getElementById("footerBrandTitle").innerText = siteSettings.footerTitle;
     if (siteSettings.footerAddress) document.getElementById("footerAddressText").innerText = siteSettings.footerAddress;
     if (siteSettings.footerCopyright) document.getElementById("footerCopyrightText").innerText = siteSettings.footerCopyright;
@@ -1379,11 +1681,9 @@
       footerCopyright: document.getElementById("settingFooterCopyright").value
     };
 
-    // 1. Simpan langsung ke cache peramban lokal agar instan setelah di-refresh
     localStorage.setItem("infrafix_site_settings", JSON.stringify(newSettings));
     applySiteSettingsToDOM(newSettings);
 
-    // 2. Simpan permanen ke Google Script Properties server
     const res = await callBackend('saveSettings', { settings: newSettings }, 'saveSiteSettings');
     spin.classList.add("hidden");
     btn.disabled = false;
